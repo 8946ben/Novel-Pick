@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>晋江检索过滤器</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">JJWXC Helper</p>
+          <h1>晋江检索过滤器</h1>
+          <p class="hero-text">
+            先在晋江完成高级筛选，再把结果页链接贴进这里。你标过“不感兴趣”的书，会在后续检索里自动隐藏。
+          </p>
+        </div>
+      </header>
+
+      <main class="layout">
+        <section class="panel search-panel">
+          <div class="panel-title-row">
+            <h2>抓取检索结果</h2>
+            <span id="statusBadge" class="status-badge">待开始</span>
+          </div>
+
+          <label class="field-label" for="searchUrl">晋江筛选结果页 URL</label>
+          <textarea
+            id="searchUrl"
+            class="url-input"
+            rows="4"
+            placeholder="把 https://www.jjwxc.net/bookbase.php?... 这样的结果页链接粘贴到这里"
+          ></textarea>
+
+          <div class="button-row">
+            <button id="loadButton" class="primary-button">加载并过滤</button>
+            <button id="resetButton" class="secondary-button">清空当前结果</button>
+          </div>
+
+          <div class="pagination-bar">
+            <button id="prevPageButton" class="secondary-button small-button" disabled>上一页</button>
+            <span id="pageIndicator" class="page-indicator">当前页：未加载</span>
+            <button id="nextPageButton" class="secondary-button small-button" disabled>下一页</button>
+          </div>
+
+          <div class="tips">
+            <p>适合的使用方式：</p>
+            <ul>
+              <li>先在晋江原站调好题材、字数、状态、排序等条件。</li>
+              <li>把结果页链接粘贴进来。</li>
+              <li>看到不想再看的书，点“不感兴趣”。</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="panel manage-panel">
+          <div class="panel-title-row">
+            <h2>不感兴趣管理</h2>
+            <span id="dislikedCount" class="count-pill">0 本</span>
+          </div>
+          <div class="manage-toolbar">
+            <input id="manageSearch" class="mini-input" placeholder="按书名搜索已屏蔽作品" />
+          </div>
+          <div id="dislikedList" class="disliked-list"></div>
+        </section>
+
+        <section class="panel result-panel">
+          <div class="panel-title-row">
+            <h2>过滤后的书单</h2>
+            <div class="result-panel-controls">
+              <label class="toggle-chip">
+                <input id="showBlurbToggle" type="checkbox" />
+                <span>显示文案</span>
+              </label>
+              <span id="resultMeta" class="count-pill">0 / 0</span>
+            </div>
+          </div>
+          <div id="searchInfo" class="search-info"></div>
+          <div id="results" class="results"></div>
+        </section>
+      </main>
+    </div>
+
+    <template id="resultCardTemplate">
+      <article class="result-card">
+        <div class="result-main">
+          <div class="result-heading">
+            <a class="book-link" target="_blank" rel="noreferrer"></a>
+            <span class="book-id"></span>
+          </div>
+          <p class="book-primary"></p>
+          <p class="book-metrics"></p>
+          <p class="book-words"></p>
+          <p class="book-tags"></p>
+          <div class="book-blurb-wrap">
+            <p class="section-label">文案</p>
+            <pre class="book-blurb"></pre>
+          </div>
+        </div>
+        <div class="result-actions">
+          <div class="impression-tags"></div>
+          <button class="secondary-button small-button add-label">打标签</button>
+          <button class="danger-button small-button mark-disliked">不感兴趣</button>
+        </div>
+      </article>
+    </template>
+
+    <template id="dislikedItemTemplate">
+      <article class="disliked-item">
+        <div class="disliked-main">
+          <a class="disliked-link" target="_blank" rel="noreferrer"></a>
+          <p class="disliked-note"></p>
+          <p class="disliked-time"></p>
+        </div>
+        <button class="secondary-button small-button remove-disliked">移除</button>
+      </article>
+    </template>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

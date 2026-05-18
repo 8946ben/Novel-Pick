@@ -1,0 +1,16 @@
+{
+  "name": "jjwxc-filter-tool",
+  "version": "0.1.0",
+  "private": false,
+  "description": "A local web tool to search JJWXC result pages and hide books marked as not interested.",
+  "keywords": [
+    "jjwxc",
+    "web",
+    "novel",
+    "filter",
+    "reader"
+  ],
+  "scripts": {
+    "start": "node server.js"
+  }
+}
