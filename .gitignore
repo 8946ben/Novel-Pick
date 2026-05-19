@@ -1,2 +1,4 @@
 data/disliked-books.json
+data/interested-books.json
 data/book-labels.json
+data/default-search-urls.json

@@ -7,14 +7,22 @@ const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, "public");
 const DATA_DIR = path.join(__dirname, "data");
 const DISLIKED_PATH = path.join(DATA_DIR, "disliked-books.json");
+const INTERESTED_PATH = path.join(DATA_DIR, "interested-books.json");
 const LABELS_PATH = path.join(DATA_DIR, "book-labels.json");
+const DEFAULT_URLS_PATH = path.join(DATA_DIR, "default-search-urls.json");
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 if (!fs.existsSync(DISLIKED_PATH)) {
   fs.writeFileSync(DISLIKED_PATH, "[]\n", "utf8");
 }
+if (!fs.existsSync(INTERESTED_PATH)) {
+  fs.writeFileSync(INTERESTED_PATH, "[]\n", "utf8");
+}
 if (!fs.existsSync(LABELS_PATH)) {
   fs.writeFileSync(LABELS_PATH, "[]\n", "utf8");
+}
+if (!fs.existsSync(DEFAULT_URLS_PATH)) {
+  fs.writeFileSync(DEFAULT_URLS_PATH, "[]\n", "utf8");
 }
 
 function sendJson(res, statusCode, data) {
@@ -47,6 +55,20 @@ function writeDislikedBooks(items) {
   fs.writeFileSync(DISLIKED_PATH, `${JSON.stringify(items, null, 2)}\n`, "utf8");
 }
 
+function readInterestedBooks() {
+  try {
+    const raw = fs.readFileSync(INTERESTED_PATH, "utf8");
+    const data = JSON.parse(raw);
+    return Array.isArray(data) ? data : [];
+  } catch (error) {
+    return [];
+  }
+}
+
+function writeInterestedBooks(items) {
+  fs.writeFileSync(INTERESTED_PATH, `${JSON.stringify(items, null, 2)}\n`, "utf8");
+}
+
 function readBookLabels() {
   try {
     const raw = fs.readFileSync(LABELS_PATH, "utf8");
@@ -59,6 +81,20 @@ function readBookLabels() {
 
 function writeBookLabels(items) {
   fs.writeFileSync(LABELS_PATH, `${JSON.stringify(items, null, 2)}\n`, "utf8");
+}
+
+function readDefaultSearchUrls() {
+  try {
+    const raw = fs.readFileSync(DEFAULT_URLS_PATH, "utf8");
+    const data = JSON.parse(raw);
+    return Array.isArray(data) ? data : [];
+  } catch (error) {
+    return [];
+  }
+}
+
+function writeDefaultSearchUrls(items) {
+  fs.writeFileSync(DEFAULT_URLS_PATH, `${JSON.stringify(items, null, 2)}\n`, "utf8");
 }
 
 function parseRequestBody(req) {
@@ -166,8 +202,18 @@ async function handleApi(req, res, parsedUrl) {
     return;
   }
 
+  if (req.method === "GET" && parsedUrl.pathname === "/api/interested") {
+    sendJson(res, 200, { items: readInterestedBooks() });
+    return;
+  }
+
   if (req.method === "GET" && parsedUrl.pathname === "/api/book-labels") {
     sendJson(res, 200, { items: readBookLabels() });
+    return;
+  }
+
+  if (req.method === "GET" && parsedUrl.pathname === "/api/default-search-urls") {
+    sendJson(res, 200, { items: readDefaultSearchUrls() });
     return;
   }
 
@@ -211,11 +257,60 @@ async function handleApi(req, res, parsedUrl) {
     return;
   }
 
+  if (req.method === "POST" && parsedUrl.pathname === "/api/interested") {
+    try {
+      const body = await parseRequestBody(req);
+      const novelId = String(body.novelId || "").trim();
+      const title = String(body.title || "").trim();
+      const url = String(body.url || "").trim();
+      const note = String(body.note || "").trim();
+
+      if (!novelId || !title || !url) {
+        sendJson(res, 400, { error: "novelId, title and url are required." });
+        return;
+      }
+
+      const items = readInterestedBooks();
+      const existing = items.find((item) => item.novelId === novelId);
+
+      if (existing) {
+        existing.title = title;
+        existing.url = url;
+        existing.note = note;
+        existing.updatedAt = new Date().toISOString();
+      } else {
+        items.unshift({
+          novelId,
+          title,
+          url,
+          note,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        });
+      }
+
+      writeInterestedBooks(items);
+      sendJson(res, 200, { ok: true, items });
+    } catch (error) {
+      sendJson(res, 400, { error: error.message });
+    }
+    return;
+  }
+
   if (req.method === "DELETE" && parsedUrl.pathname.startsWith("/api/disliked/")) {
     const novelId = decodeURIComponent(parsedUrl.pathname.replace("/api/disliked/", ""));
     const items = readDislikedBooks();
     const nextItems = items.filter((item) => item.novelId !== novelId);
     writeDislikedBooks(nextItems);
+    sendJson(res, 200, { ok: true, items: nextItems });
+    return;
+  }
+
+  if (req.method === "DELETE" && parsedUrl.pathname.startsWith("/api/interested/")) {
+    const novelId = decodeURIComponent(parsedUrl.pathname.replace("/api/interested/", ""));
+    const items = readInterestedBooks();
+    const nextItems = items.filter((item) => item.novelId !== novelId);
+    writeInterestedBooks(nextItems);
     sendJson(res, 200, { ok: true, items: nextItems });
     return;
   }
@@ -258,6 +353,75 @@ async function handleApi(req, res, parsedUrl) {
 
       writeBookLabels(items);
       sendJson(res, 200, { ok: true, items });
+    } catch (error) {
+      sendJson(res, 400, { error: error.message });
+    }
+    return;
+  }
+
+  if (req.method === "PUT" && parsedUrl.pathname === "/api/book-labels") {
+    try {
+      const body = await parseRequestBody(req);
+      const novelId = String(body.novelId || "").trim();
+      const oldLabel = String(body.oldLabel || "").trim();
+      const newLabel = String(body.newLabel || "").trim();
+
+      if (!novelId || !oldLabel) {
+        sendJson(res, 400, { error: "novelId and oldLabel are required." });
+        return;
+      }
+
+      const items = readBookLabels();
+      const existing = items.find((item) => item.novelId === novelId);
+      if (!existing || !Array.isArray(existing.labels)) {
+        sendJson(res, 404, { error: "Label record not found." });
+        return;
+      }
+
+      const oldIndex = existing.labels.findIndex((label) => label === oldLabel);
+      if (oldIndex === -1) {
+        sendJson(res, 404, { error: "Label not found." });
+        return;
+      }
+
+      if (!newLabel) {
+        existing.labels.splice(oldIndex, 1);
+      } else if (newLabel !== oldLabel) {
+        if (!existing.labels.includes(newLabel)) {
+          existing.labels[oldIndex] = newLabel;
+        } else {
+          existing.labels.splice(oldIndex, 1);
+        }
+      }
+
+      existing.updatedAt = new Date().toISOString();
+
+      const nextItems = items.filter((item) => Array.isArray(item.labels) && item.labels.length > 0);
+      writeBookLabels(nextItems);
+      sendJson(res, 200, { ok: true, items: nextItems });
+    } catch (error) {
+      sendJson(res, 400, { error: error.message });
+    }
+    return;
+  }
+
+  if (req.method === "PUT" && parsedUrl.pathname === "/api/default-search-urls") {
+    try {
+      const body = await parseRequestBody(req);
+      const items = Array.isArray(body.items) ? body.items : [];
+      const sanitized = items
+        .map((item) => String(item || "").trim())
+        .filter((item, index, array) => item && array.indexOf(item) === index);
+
+      for (const item of sanitized) {
+        if (!isAllowedJjwxcUrl(item)) {
+          sendJson(res, 400, { error: "Default URL list contains an invalid JJWXC URL." });
+          return;
+        }
+      }
+
+      writeDefaultSearchUrls(sanitized);
+      sendJson(res, 200, { ok: true, items: sanitized });
     } catch (error) {
       sendJson(res, 400, { error: error.message });
     }

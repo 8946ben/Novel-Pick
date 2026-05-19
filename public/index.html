@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>晋江检索过滤器</title>
+    <title>novel检索过滤器</title>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
@@ -11,14 +11,19 @@
       <header class="hero">
         <div class="hero-copy">
           <p class="eyebrow">JJWXC Helper</p>
-          <h1>晋江检索过滤器</h1>
+          <h1>novel检索过滤器</h1>
           <p class="hero-text">
-            先在晋江完成高级筛选，再把结果页链接贴进这里。你标过“不感兴趣”的书，会在后续检索里自动隐藏。
+            先在novel web完成高级筛选，再把结果页链接贴进这里。你标过“不感兴趣”的书，会在后续检索里自动隐藏。
           </p>
         </div>
       </header>
 
-      <main class="layout">
+      <div class="tab-bar">
+        <button id="searchTabButton" class="tab-button is-active" type="button">过滤检索</button>
+        <button id="manageTabButton" class="tab-button" type="button">标签管理</button>
+      </div>
+
+      <main id="searchTabPanel" class="layout tab-panel is-active">
         <section class="panel search-panel">
           <div class="panel-title-row">
             <h2>抓取检索结果</h2>
@@ -36,12 +41,21 @@
           <div class="button-row">
             <button id="loadButton" class="primary-button">加载并过滤</button>
             <button id="resetButton" class="secondary-button">清空当前结果</button>
+            <button id="saveDefaultUrlButton" class="secondary-button">保存为默认URL</button>
           </div>
 
           <div class="pagination-bar">
             <button id="prevPageButton" class="secondary-button small-button" disabled>上一页</button>
             <span id="pageIndicator" class="page-indicator">当前页：未加载</span>
             <button id="nextPageButton" class="secondary-button small-button" disabled>下一页</button>
+          </div>
+
+          <div class="default-url-panel">
+            <div class="panel-title-row compact-row">
+              <h3>默认URL列表</h3>
+              <span id="defaultUrlCount" class="count-pill">0 条</span>
+            </div>
+            <div id="defaultUrlList" class="default-url-list"></div>
           </div>
 
           <div class="tips">
@@ -52,6 +66,74 @@
               <li>看到不想再看的书，点“不感兴趣”。</li>
             </ul>
           </div>
+        </section>
+
+        <section class="panel result-panel">
+          <div class="panel-title-row">
+            <h2>过滤后的书单</h2>
+            <div class="result-panel-controls">
+              <label class="toggle-chip">
+                <input id="includeInterestedToggle" type="checkbox" />
+                <span>包括感兴趣</span>
+              </label>
+              <label class="toggle-chip">
+                <input id="includeDislikedToggle" type="checkbox" />
+                <span>包括不感兴趣</span>
+              </label>
+              <label class="toggle-chip">
+                <input id="showBlurbToggle" type="checkbox" />
+                <span>显示文案</span>
+              </label>
+              <span id="resultMeta" class="count-pill">0 / 0</span>
+            </div>
+          </div>
+          <div class="local-filter-panel">
+            <div class="filter-group">
+              <label class="field-label" for="wordCountPreset">字数筛选</label>
+              <select id="wordCountPreset" class="mini-input filter-select">
+                <option value="all">不限</option>
+                <option value="gt100w">100万字以上</option>
+                <option value="50w-100w">50万字 ~ 100万字</option>
+                <option value="20w-50w">20万字 ~ 50万字</option>
+                <option value="10w-20w">10万字 ~ 20万字</option>
+                <option value="lt10w">10万字以下</option>
+                <option value="custom">自定义区间</option>
+              </select>
+              <div id="wordCountCustomRow" class="custom-range-row" hidden>
+                <input id="wordCountMin" class="mini-input range-input" type="number" min="0" placeholder="最小字数" />
+                <span class="range-separator">-</span>
+                <input id="wordCountMax" class="mini-input range-input" type="number" min="0" placeholder="最大字数" />
+              </div>
+            </div>
+
+            <div class="filter-group">
+              <label class="field-label" for="favoriteCountPreset">收藏筛选</label>
+              <select id="favoriteCountPreset" class="mini-input filter-select">
+                <option value="all">不限</option>
+                <option value="custom">自定义区间</option>
+              </select>
+              <div id="favoriteCountCustomRow" class="custom-range-row">
+                <input id="favoriteCountMin" class="mini-input range-input" type="number" min="0" placeholder="最小收藏数" />
+                <span class="range-separator">-</span>
+                <input id="favoriteCountMax" class="mini-input range-input" type="number" min="0" placeholder="最大收藏数" />
+              </div>
+            </div>
+          </div>
+          <div id="searchInfo" class="search-info"></div>
+          <div id="results" class="results"></div>
+        </section>
+      </main>
+
+      <main id="manageTabPanel" class="layout tab-panel">
+        <section class="panel manage-panel">
+          <div class="panel-title-row">
+            <h2>感兴趣管理</h2>
+            <span id="interestedCount" class="count-pill">0 本</span>
+          </div>
+          <div class="manage-toolbar">
+            <input id="interestedSearch" class="mini-input" placeholder="按书名搜索已标记感兴趣作品" />
+          </div>
+          <div id="interestedList" class="disliked-list"></div>
         </section>
 
         <section class="panel manage-panel">
@@ -65,19 +147,15 @@
           <div id="dislikedList" class="disliked-list"></div>
         </section>
 
-        <section class="panel result-panel">
+        <section class="panel manage-panel label-manage-panel">
           <div class="panel-title-row">
-            <h2>过滤后的书单</h2>
-            <div class="result-panel-controls">
-              <label class="toggle-chip">
-                <input id="showBlurbToggle" type="checkbox" />
-                <span>显示文案</span>
-              </label>
-              <span id="resultMeta" class="count-pill">0 / 0</span>
-            </div>
+            <h2>标签管理</h2>
+            <span id="labelSummaryCount" class="count-pill">0 个标签</span>
           </div>
-          <div id="searchInfo" class="search-info"></div>
-          <div id="results" class="results"></div>
+          <div class="manage-toolbar">
+            <input id="labelSearch" class="mini-input" placeholder="按标签名或书名搜索" />
+          </div>
+          <div id="labelSummaryList" class="label-summary-list"></div>
         </section>
       </main>
     </div>
@@ -101,8 +179,20 @@
         <div class="result-actions">
           <div class="impression-tags"></div>
           <button class="secondary-button small-button add-label">打标签</button>
+          <button class="primary-button small-button mark-interested">感兴趣</button>
           <button class="danger-button small-button mark-disliked">不感兴趣</button>
         </div>
+      </article>
+    </template>
+
+    <template id="interestedItemTemplate">
+      <article class="disliked-item">
+        <div class="disliked-main">
+          <a class="interested-link disliked-link" target="_blank" rel="noreferrer"></a>
+          <p class="interested-note disliked-note"></p>
+          <p class="interested-time disliked-time"></p>
+        </div>
+        <button class="secondary-button small-button remove-interested">移除</button>
       </article>
     </template>
 
@@ -114,6 +204,30 @@
           <p class="disliked-time"></p>
         </div>
         <button class="secondary-button small-button remove-disliked">移除</button>
+      </article>
+    </template>
+
+    <template id="defaultUrlItemTemplate">
+      <article class="default-url-item">
+        <div class="default-url-main">
+          <p class="default-url-text"></p>
+        </div>
+        <div class="default-url-actions">
+          <button class="secondary-button small-button use-default-url">使用</button>
+          <button class="secondary-button small-button move-up-default-url">上移</button>
+          <button class="secondary-button small-button move-down-default-url">下移</button>
+          <button class="danger-button small-button remove-default-url">删除</button>
+        </div>
+      </article>
+    </template>
+
+    <template id="labelSummaryItemTemplate">
+      <article class="label-summary-item">
+        <div class="label-summary-head">
+          <span class="label-summary-chip"></span>
+          <span class="label-summary-count"></span>
+        </div>
+        <div class="label-summary-books"></div>
       </article>
     </template>
 
